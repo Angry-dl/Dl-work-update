@@ -1,0 +1,21 @@
+name: Publish DL Work
+on:
+  push:
+    branches: [main]
+    paths: ['version.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version=$(jq -er .version version.json)
+          [[ "$version" =~ ^[0-9]+([.][0-9]+)+$ ]]
+          test "$(sha256sum DL-Work.apk | cut -d' ' -f1)" = "$(jq -er .sha256 version.json)"
+          gh release create "v$version" --title "DL Work $version" --target "$GITHUB_SHA" DL-Work.apk version.json
